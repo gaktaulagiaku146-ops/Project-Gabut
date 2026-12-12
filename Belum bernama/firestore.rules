@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function kasir() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'kasir';
+    }
+    match /users/{u} {
+      allow read: if request.auth != null && (request.auth.uid == u || kasir());
+      allow create: if request.auth.uid == u && request.resource.data.role == 'pelanggan';
+      allow update: if request.auth.uid == u && request.resource.data.role == resource.data.role;
+    }
+    match /orders/{o} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+                    && (kasir() || request.resource.data.paid == false);
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || kasir());
+      allow update: if request.auth != null && kasir();
+    }
+  }
+}
